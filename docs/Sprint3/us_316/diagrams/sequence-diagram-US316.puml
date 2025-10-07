@@ -1,0 +1,67 @@
+@startuml
+title Sequence Diagram
+
+actor "CRM Collaborator" as Actor
+participant "SendProposalUI" as UI <<presentation>>
+participant "SendProposalController" as Controller <<application>>
+participant "AuthorizationService" as AuthorizationService <<auth>>
+participant "ShowProposalManagementService" as ShowProposalManagementService <<application>>
+participant "ShowProposal" as ShowProposal <<domain>>
+participant "ShowProposalRepository" as ShowProposalRepository <<repository>>
+
+activate Actor
+
+Actor -> UI: show()
+    activate UI
+
+UI -> Controller** : create()
+
+UI -> Controller : getAllCompleteProposals()
+activate Controller
+Controller -> ShowProposalManagementService: getAllCompleteProposals()
+activate ShowProposalManagementService
+ShowProposalManagementService ->ShowProposalRepository : getAllCompleteProposals()
+activate ShowProposalRepository
+ShowProposalRepository --> ShowProposalManagementService: List of all complete proposals
+deactivate ShowProposalRepository
+ShowProposalManagementService --> Controller: List of all complete proposals
+deactivate ShowProposalManagementService
+Controller -->UI: List of all complete proposals
+deactivate Controller
+UI --> Actor: Request a Complete show proposal
+deactivate UI
+
+Actor -> UI: Insert Show Proposal
+
+
+    activate UI
+
+        UI -> Controller : sendShowProposal(showProposal)
+            activate Controller
+
+                Controller -> AuthorizationService** : ensureAuthenticatedUserHasAnyOf()
+
+                deactivate AuthorizationService
+
+                Controller -> ShowProposalManagementService : sendShowProposal()
+                activate ShowProposalManagementService
+
+                ShowProposalManagementService -> ShowProposal: addDocument()
+
+                activate ShowProposal
+                ShowProposal -> ShowProposalRepository: save()
+                activate ShowProposalRepository
+                ShowProposalRepository --> ShowProposal
+                deactivate ShowProposalRepository
+                ShowProposal --> ShowProposalManagementService
+                deactivate ShowProposal
+                ShowProposalManagementService --> Controller
+                deactivate ShowProposalManagementService
+
+                Controller --> UI
+            deactivate Controller
+        UI --> Actor : Inform operation success
+        deactivate UI
+deactivate Actor
+
+@enduml
